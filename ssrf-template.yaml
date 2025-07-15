@@ -1,0 +1,49 @@
+id: generic-ssrf-detector
+
+info:
+  name: Generic SSRF Detector
+  author: Jules
+  severity: high
+  description: |
+    A generic Nuclei template to detect Server-Side Request Forgery (SSRF) vulnerabilities.
+    This template uses a variety of payloads to test for SSRF in common web application parameters.
+    It uses an Interactsh server to detect blind SSRF vulnerabilities.
+  tags: ssrf,oast
+
+requests:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    payloads:
+      ssrf:
+        file: "ssrf_payloads.txt"
+
+    fuzzing:
+      - part: query
+        type: replace
+        mode: single
+        fuzz:
+          - "{{ssrf}}"
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: interactsh_protocol # Confirms DNS interaction
+        words:
+          - "dns"
+
+      - type: word
+        part: interactsh_request
+        words:
+          - "Host: {{interactsh-host}}"
+        condition: and
+
+    extractors:
+      - type: kval
+        part: interactsh_request
+        kval:
+          - "host"
+          - "user-agent"
+          - "ip"
+          - "protocol"
