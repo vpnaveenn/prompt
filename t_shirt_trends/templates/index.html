@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>T-Shirt Trends</title>
+</head>
+<body>
+    <h1>T-Shirt Niche Trend Finder</h1>
+    <input type="text" id="niche-input" placeholder="Enter a niche (e.g., 'cat shirts')">
+    <button id="search-button">Get Trends</button>
+    <div id="results"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.getElementById('search-button').addEventListener('click', () => {
+            const niche = document.getElementById('niche-input').value;
+            if (!niche) {
+                alert('Please enter a niche.');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = 'Loading...';
+
+            fetch(`/api/trends?niche=${encodeURIComponent(niche)}`)
+                .then(response => response.json())
+                .then(response => {
+                    resultsDiv.innerHTML = '';
+
+                    if (response.error && !response.mock_data) {
+                        resultsDiv.innerHTML = `<p>Error: ${response.error}</p>`;
+                        return;
+                    }
+
+                    if (response.mock_data) {
+                        const mockDataNote = document.createElement('p');
+                        mockDataNote.innerHTML = `<b>Note:</b> ${response.error_message}`;
+                        resultsDiv.appendChild(mockDataNote);
+                    }
+
+                    const chartData = response.data;
+
+                    if (chartData.length === 0) {
+                        resultsDiv.innerHTML = '<p>No data found for this niche.</p>';
+                        return;
+                    }
+
+                    // Create a canvas for the chart
+                    const canvas = document.createElement('canvas');
+                    resultsDiv.appendChild(canvas);
+                    const ctx = canvas.getContext('2d');
+
+                    const dates = chartData.map(item => item.date);
+                    const values = chartData.map(item => item[niche]);
+
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: dates,
+                            datasets: [{
+                                label: `Interest over time for "${niche}" ${response.mock_data ? '(Sample)' : ''}`,
+                                data: values,
+                                borderColor: 'rgb(75, 192, 192)',
+                                tension: 0.1
+                            }]
+                        },
+                        options: {
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch(error => {
+                    const resultsDiv = document.getElementById('results');
+                    resultsDiv.innerHTML = `<p>An unexpected error occurred: ${error}</p>`;
+                });
+        });
+    </script>
+</body>
+</html>
